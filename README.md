@@ -3,48 +3,33 @@
 Inventory microservice for the Retail Microservices Saga capstone.
 
 ## Responsibilities
-
 - Registers with Eureka as INVENTORY-SERVICE.
-- Consumes reservation requests from inventory-reservation-events.
-- Reserves stock in a local database transaction.
-- Uses order ID for idempotent processing.
-- Publishes results to inventory-events.
+- Consumes inventory reservation requests from Kafka.
+- Reserves stock transactionally and uses order ID for idempotency.
+- Publishes reservation results.
 
 ## Local setup
+Run: `mvn clean spring-boot:run`
 
-Run with Maven: mvn spring-boot:run
-
-- Service name: INVENTORY-SERVICE
+- Service: INVENTORY-SERVICE
 - Port: 7004
-- Eureka Dashboard: http://localhost:8761
+- Eureka: http://localhost:8761
 - Inventory API: http://localhost:7004/inventory
-- H2 Console: http://localhost:7004/h2-console
-- JDBC URL: jdbc:h2:mem:inventorydb
-- H2 login: username sa; blank password
+- H2 console: http://localhost:7004/h2-console
+- JDBC URL: `jdbc:h2:mem:inventorydb` (user `sa`, blank password)
 
-## Database and table state
+## Authentication and authorization
+Inventory Service independently validates the JWT signature, issuer (`http://localhost:7011`) and expiry. The `roles` claim is mapped to Spring Security roles.
 
-Uses in-memory H2 database inventorydb. Initial stock: Laptop 10, Mobile 20, Headphones 15. Successful reservation reduces available stock and stores the reservation outcome. Repeated requests with the same order ID do not decrement stock twice. JPA ddl-auto=update.
+- `GET /inventory`: CUSTOMER or ADMIN
+- Other HTTP endpoints: denied unless explicitly added to the security rules.
 
-## Kafka request payload
+Use `Authorization: Bearer <accessToken>`. The Gateway also validates the token, but direct service access is protected independently.
 
-Topic: inventory-reservation-events
+## Inventory API
+`GET http://localhost:9191/inventory-service/inventory` through Gateway, or direct `GET http://localhost:7004/inventory`.
 
-    {
-      "orderId": "101",
-      "item": "Laptop",
-      "quantity": 1
-    }
+## Kafka
+Request topic: `inventory-reservation-events`; result topic: `inventory-events`. Kafka event processing is internal and does not rely on HTTP JWTs.
 
-## Kafka result payload
-
-Topic: inventory-events
-
-    {
-      "orderId": "101",
-      "item": "Laptop",
-      "reservationStatus": "RESERVED",
-      "message": "Inventory reserved successfully"
-    }
-
-Eureka registry: http://localhost:8761/eureka/
+Initial stock: Laptop 10, Mobile 20, Headphones 15. H2 is in-memory; JPA `ddl-auto=update`.
