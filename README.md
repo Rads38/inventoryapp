@@ -19,7 +19,7 @@ Run: `mvn clean spring-boot:run`
 - JDBC URL: `jdbc:h2:mem:inventorydb` (user `sa`, blank password)
 
 ## Authentication and authorization
-Inventory Service independently validates the JWT signature, issuer (`http://localhost:9000`) and expiry. The `roles` claim is mapped to Spring Security roles.
+Inventory Service independently validates the JWT signature, issuer (`http://localhost:7011`) and expiry. The `roles` claim is mapped to Spring Security roles.
 
 - `GET /inventory`: CUSTOMER or ADMIN
 - Other HTTP endpoints: denied unless explicitly added to the security rules.
